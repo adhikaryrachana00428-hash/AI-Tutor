@@ -1,6 +1,9 @@
 # AI Tutor: RAG chatbot with image retrieval
 Upload a chapter PDF, ask questions, get answers from that chapter plus at most one diagram.
 
+## Demo
+- [Watch screen recording (recording.mov)](./recording.mov)
+
 ## Run
 1. Install Python 3.10+ and Ollama, then `ollama pull llama3.2:3b` and `ollama pull nomic-embed-text`
 2. `python -m venv .venv` and activate it (`source .venv/bin/activate`, Windows `.venv\Scripts\activate`)
