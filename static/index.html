@@ -1,0 +1,752 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI Tutor</title>
+<style>
+  :root {
+    --navy-950: #0c172c;
+    --navy-900: #132342;
+    --navy-800: #1c325c;
+    --navy-700: #274375;
+    --navy-500: #4c628a;
+    --beige-100: #fcf9f3;
+    --beige-200: #f6efe4;
+    --beige-300: #ede2d2;
+    --beige-400: #e2d3bf;
+    --beige-500: #d4c1aa;
+    --clay-shadow: rgba(16, 30, 58, 0.14);
+    --clay-shadow-strong: rgba(12, 23, 44, 0.28);
+    --clay-highlight: rgba(255, 255, 255, 0.88);
+    --danger-bg: #f6e1dc;
+    --danger-text: #7d241b;
+  }
+
+  * {
+    box-sizing: border-box;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    font-family: ui-rounded, 'SF Pro Rounded', 'Nunito', 'Quicksand', 'Segoe UI', system-ui, -apple-system, sans-serif;
+    color: var(--navy-900);
+    background:
+      radial-gradient(circle at 10% 10%, #fffaf2 0%, transparent 42%),
+      radial-gradient(circle at 92% 18%, #e6d8c5 0%, transparent 38%),
+      radial-gradient(circle at 80% 90%, #e1d0ba 0%, transparent 45%),
+      var(--beige-200);
+    padding: 28px 16px 44px;
+    line-height: 1.55;
+  }
+
+  .shell {
+    max-width: 840px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+
+  /* Claymorphic containers */
+  .clay {
+    background: linear-gradient(145deg, var(--beige-100), var(--beige-200));
+    border-radius: 30px;
+    padding: 22px 24px;
+    border: 1px solid rgba(255, 255, 255, 0.72);
+    box-shadow:
+      14px 16px 32px var(--clay-shadow),
+      -8px -8px 22px rgba(255, 255, 255, 0.82),
+      inset 4px 4px 10px var(--clay-highlight),
+      inset -5px -6px 14px rgba(19, 35, 66, 0.08);
+  }
+
+  /* Hero Header */
+  .hero {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+    color: var(--beige-100);
+    background: linear-gradient(145deg, var(--navy-700), var(--navy-950));
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    box-shadow:
+      14px 18px 34px var(--clay-shadow-strong),
+      -6px -6px 18px rgba(255, 255, 255, 0.65),
+      inset 4px 4px 10px rgba(255, 255, 255, 0.2),
+      inset -6px -7px 16px rgba(5, 10, 22, 0.58);
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+  }
+
+  .brand-orb {
+    width: 54px;
+    height: 54px;
+    border-radius: 20px;
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    color: var(--navy-900);
+    background: linear-gradient(145deg, var(--beige-100), var(--beige-300));
+    box-shadow:
+      5px 7px 14px rgba(5, 10, 22, 0.35),
+      inset 3px 3px 6px rgba(255, 255, 255, 0.95),
+      inset -3px -4px 8px rgba(19, 35, 66, 0.16);
+  }
+
+  .brand h1 {
+    margin: 0;
+    font-size: 1.48rem;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+  }
+
+  .brand p {
+    margin: 2px 0 0;
+    font-size: 0.88rem;
+    color: #ded5c7;
+  }
+
+  .status-pill {
+    padding: 9px 16px;
+    border-radius: 999px;
+    font-size: 0.82rem;
+    font-weight: 700;
+    color: var(--beige-100);
+    background: rgba(252, 249, 243, 0.14);
+    box-shadow:
+      inset 2px 2px 5px rgba(255, 255, 255, 0.18),
+      inset -2px -3px 6px rgba(5, 10, 22, 0.38);
+    max-width: 100%;
+    word-break: break-word;
+  }
+
+  .status-pill.ready {
+    color: var(--navy-900);
+    background: linear-gradient(145deg, var(--beige-100), var(--beige-300));
+    box-shadow:
+      4px 5px 12px rgba(5, 10, 22, 0.25),
+      inset 2px 2px 5px rgba(255, 255, 255, 0.95),
+      inset -2px -3px 6px rgba(19, 35, 66, 0.14);
+  }
+
+  .status-pill.error {
+    color: var(--danger-text);
+    background: var(--danger-bg);
+    box-shadow:
+      4px 5px 12px rgba(5, 10, 22, 0.22),
+      inset 2px 2px 5px rgba(255, 255, 255, 0.75);
+  }
+
+  /* Upload Card */
+  .upload-row {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    flex-wrap: wrap;
+  }
+
+  .dropzone {
+    flex: 1 1 280px;
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 13px 18px;
+    border-radius: 22px;
+    background: linear-gradient(145deg, var(--beige-300), var(--beige-400));
+    cursor: pointer;
+    box-shadow:
+      inset 5px 5px 11px rgba(19, 35, 66, 0.14),
+      inset -4px -4px 10px rgba(255, 255, 255, 0.82);
+    transition: transform 0.16s ease, background 0.16s ease;
+  }
+
+  .dropzone:hover {
+    transform: translateY(-1px);
+  }
+
+  .dropzone.dragover {
+    outline: 2.5px dashed var(--navy-800);
+    background: var(--beige-400);
+  }
+
+  .dropzone input[type="file"] {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    cursor: pointer;
+    width: 100%;
+  }
+
+  .drop-icon {
+    width: 42px;
+    height: 42px;
+    border-radius: 15px;
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    color: var(--navy-800);
+    background: linear-gradient(145deg, var(--beige-100), var(--beige-200));
+    box-shadow:
+      4px 5px 10px rgba(19, 35, 66, 0.14),
+      inset 2px 2px 5px rgba(255, 255, 255, 0.95),
+      inset -2px -2px 5px rgba(19, 35, 66, 0.08);
+  }
+
+  .drop-text {
+    min-width: 0;
+  }
+
+  .drop-title {
+    display: block;
+    font-size: 0.94rem;
+    font-weight: 700;
+    color: var(--navy-900);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .drop-sub {
+    display: block;
+    font-size: 0.78rem;
+    color: var(--navy-500);
+  }
+
+  /* Clay Buttons */
+  .clay-btn {
+    border: none;
+    border-radius: 22px;
+    padding: 14px 24px;
+    font-family: inherit;
+    font-size: 0.94rem;
+    font-weight: 800;
+    letter-spacing: 0.01em;
+    color: var(--beige-100);
+    background: linear-gradient(145deg, var(--navy-700), var(--navy-950));
+    cursor: pointer;
+    box-shadow:
+      7px 9px 18px rgba(12, 23, 44, 0.28),
+      -4px -4px 12px rgba(255, 255, 255, 0.78),
+      inset 3px 3px 7px rgba(255, 255, 255, 0.24),
+      inset -4px -5px 10px rgba(5, 10, 22, 0.52);
+    transition: transform 0.14s ease, box-shadow 0.14s ease, opacity 0.14s ease;
+    white-space: nowrap;
+  }
+
+  .clay-btn:hover:not(:disabled) {
+    transform: translateY(-2px);
+    box-shadow:
+      9px 12px 22px rgba(12, 23, 44, 0.34),
+      -4px -4px 12px rgba(255, 255, 255, 0.84),
+      inset 3px 3px 7px rgba(255, 255, 255, 0.28),
+      inset -4px -5px 10px rgba(5, 10, 22, 0.52);
+  }
+
+  .clay-btn:active:not(:disabled) {
+    transform: translateY(1px);
+    box-shadow:
+      3px 4px 10px rgba(12, 23, 44, 0.24),
+      inset 3px 3px 8px rgba(5, 10, 22, 0.52);
+  }
+
+  .clay-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+    box-shadow:
+      3px 4px 8px rgba(12, 23, 44, 0.12),
+      inset 2px 2px 5px rgba(255, 255, 255, 0.14);
+  }
+
+  /* Chat Card */
+  .chat-card {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    min-height: 440px;
+  }
+
+  .chat-log {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    min-height: 290px;
+    max-height: 56vh;
+    overflow-y: auto;
+    padding: 6px 4px;
+  }
+
+  .empty-card {
+    margin: auto;
+    text-align: center;
+    max-width: 480px;
+    padding: 26px 22px;
+    border-radius: 26px;
+    background: linear-gradient(145deg, var(--beige-200), var(--beige-300));
+    color: var(--navy-500);
+    box-shadow:
+      inset 5px 5px 12px rgba(19, 35, 66, 0.09),
+      inset -5px -5px 12px rgba(255, 255, 255, 0.85);
+  }
+
+  .empty-card strong {
+    display: block;
+    font-size: 1.04rem;
+    color: var(--navy-900);
+    margin-bottom: 6px;
+  }
+
+  .prompt-chips {
+    margin-top: 14px;
+    display: none;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+  }
+
+  .prompt-chips.visible {
+    display: flex;
+  }
+
+  .chip-btn {
+    border: none;
+    border-radius: 999px;
+    padding: 8px 14px;
+    font-family: inherit;
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: var(--navy-900);
+    background: linear-gradient(145deg, var(--beige-100), var(--beige-200));
+    cursor: pointer;
+    box-shadow:
+      4px 5px 10px rgba(19, 35, 66, 0.12),
+      -2px -2px 6px rgba(255, 255, 255, 0.85),
+      inset 2px 2px 4px rgba(255, 255, 255, 0.9);
+    transition: transform 0.13s ease;
+  }
+
+  .chip-btn:hover {
+    transform: translateY(-1px);
+  }
+
+  /* Message Bubbles */
+  .msg {
+    max-width: 85%;
+    padding: 15px 19px;
+    border-radius: 24px;
+    white-space: pre-wrap;
+    word-wrap: break-word;
+    font-size: 0.96rem;
+    animation: clayPop 0.2s ease-out;
+  }
+
+  @keyframes clayPop {
+    from { opacity: 0; transform: translateY(8px) scale(0.98); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
+
+  .msg-user {
+    align-self: flex-end;
+    color: var(--beige-100);
+    background: linear-gradient(145deg, var(--navy-700), var(--navy-900));
+    border-bottom-right-radius: 8px;
+    box-shadow:
+      7px 9px 18px rgba(12, 23, 44, 0.24),
+      inset 3px 3px 7px rgba(255, 255, 255, 0.2),
+      inset -4px -4px 9px rgba(5, 10, 22, 0.45);
+  }
+
+  .msg-tutor {
+    align-self: flex-start;
+    color: var(--navy-900);
+    background: linear-gradient(145deg, var(--beige-200), var(--beige-300));
+    border-bottom-left-radius: 8px;
+    box-shadow:
+      8px 10px 20px rgba(19, 35, 66, 0.11),
+      -5px -5px 12px rgba(255, 255, 255, 0.85),
+      inset 3px 3px 8px rgba(255, 255, 255, 0.88),
+      inset -4px -5px 10px rgba(19, 35, 66, 0.08);
+  }
+
+  .msg-tutor.msg-error {
+    background: var(--danger-bg);
+    color: var(--danger-text);
+  }
+
+  .msg-role {
+    display: inline-block;
+    font-size: 0.72rem;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    opacity: 0.72;
+    margin-bottom: 5px;
+  }
+
+  .msg-body {
+    margin: 0;
+  }
+
+  .thinking {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--navy-500);
+    font-weight: 700;
+  }
+
+  .dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--navy-700);
+    animation: bounce 1.1s infinite ease-in-out;
+  }
+  .dot:nth-child(2) { animation-delay: 0.15s; }
+  .dot:nth-child(3) { animation-delay: 0.3s; }
+
+  @keyframes bounce {
+    0%, 80%, 100% { transform: scale(0.65); opacity: 0.4; }
+    40% { transform: scale(1); opacity: 1; }
+  }
+
+  /* Inline Diagram Frame */
+  .diagram-frame {
+    margin-top: 13px;
+    padding: 13px;
+    border-radius: 20px;
+    background: linear-gradient(145deg, var(--beige-100), var(--beige-200));
+    box-shadow:
+      5px 7px 14px rgba(19, 35, 66, 0.12),
+      -3px -3px 8px rgba(255, 255, 255, 0.85),
+      inset 3px 3px 6px rgba(255, 255, 255, 0.92),
+      inset -3px -4px 8px rgba(19, 35, 66, 0.06);
+  }
+
+  .diagram-frame img {
+    display: block;
+    max-width: 100%;
+    max-height: 270px;
+    border-radius: 13px;
+    margin: 0 auto;
+    background: #fff;
+    object-fit: contain;
+  }
+
+  .diagram-title {
+    margin-top: 8px;
+    font-size: 0.84rem;
+    font-weight: 800;
+    color: var(--navy-800);
+    text-align: center;
+  }
+
+  /* Source Pills */
+  .sources-row {
+    margin-top: 11px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .source-pill {
+    font-size: 0.74rem;
+    font-weight: 700;
+    padding: 4px 11px;
+    border-radius: 999px;
+    color: var(--navy-800);
+    background: var(--beige-300);
+    box-shadow:
+      inset 2px 2px 4px rgba(255, 255, 255, 0.8),
+      inset -2px -2px 5px rgba(19, 35, 66, 0.1);
+  }
+
+  /* Composer */
+  .composer {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+  }
+
+  .composer input {
+    flex: 1;
+    min-width: 0;
+    border: none;
+    outline: none;
+    border-radius: 22px;
+    padding: 15px 20px;
+    font-family: inherit;
+    font-size: 0.96rem;
+    color: var(--navy-900);
+    background: linear-gradient(145deg, var(--beige-300), var(--beige-400));
+    box-shadow:
+      inset 5px 5px 11px rgba(19, 35, 66, 0.14),
+      inset -4px -4px 10px rgba(255, 255, 255, 0.84);
+    transition: box-shadow 0.15s ease;
+  }
+
+  .composer input::placeholder {
+    color: #6d7c98;
+  }
+
+  .composer input:focus:not(:disabled) {
+    box-shadow:
+      inset 5px 5px 11px rgba(19, 35, 66, 0.17),
+      inset -4px -4px 10px rgba(255, 255, 255, 0.88),
+      0 0 0 3px rgba(28, 50, 92, 0.2);
+  }
+
+  .composer input:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+
+  @media (max-width: 580px) {
+    .clay {
+      padding: 18px;
+      border-radius: 24px;
+    }
+    .msg {
+      max-width: 94%;
+    }
+    .composer {
+      flex-direction: column;
+      align-items: stretch;
+    }
+  }
+</style>
+</head>
+<body>
+  <main class="shell">
+    <header class="clay hero">
+      <div class="brand">
+        <div class="brand-orb" aria-hidden="true">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/>
+            <path d="M8 7h8"/>
+            <path d="M8 11h5"/>
+          </svg>
+        </div>
+        <div>
+          <h1>AI Tutor</h1>
+          <p>Study any chapter PDF with grounded answers &amp; diagrams</p>
+        </div>
+      </div>
+      <span id="st" class="status-pill">No chapter loaded</span>
+    </header>
+
+    <section class="clay" aria-label="Chapter upload">
+      <div class="upload-row">
+        <label class="dropzone" id="drop">
+          <input type="file" id="f" accept="application/pdf">
+          <span class="drop-icon" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+              <polyline points="14 2 14 8 20 8"/>
+              <line x1="12" y1="18" x2="12" y2="12"/>
+              <polyline points="9 15 12 12 15 15"/>
+            </svg>
+          </span>
+          <span class="drop-text">
+            <span class="drop-title" id="fname">Choose a chapter PDF</span>
+            <span class="drop-sub">Click or drag &amp; drop a PDF (max 20 MB)</span>
+          </span>
+        </label>
+        <button id="up" class="clay-btn" type="button">Upload Chapter</button>
+      </div>
+    </section>
+
+    <section class="clay chat-card" aria-label="Tutor conversation">
+      <div id="log" class="chat-log" aria-live="polite">
+        <div class="empty-card" id="empty">
+          <strong id="emptyTitle">Ready when your chapter is</strong>
+          <span id="emptySub">Upload a chapter PDF above to index its text. Then ask any question from the chapter and the tutor will reply with page citations and a matching diagram.</span>
+          <div class="prompt-chips" id="chips">
+            <button class="chip-btn" type="button" data-q="How is sound produced by a school bell?">How does a school bell produce sound?</button>
+            <button class="chip-btn" type="button" data-q="What are compression and rarefaction?">Compression &amp; rarefaction</button>
+            <button class="chip-btn" type="button" data-q="What is an echo and when do we hear it?">When do we hear an echo?</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="composer">
+        <input id="q" type="text" maxlength="500" placeholder="Upload a PDF first to ask a question..." disabled>
+        <button id="go" class="clay-btn" type="button" disabled>Send</button>
+      </div>
+    </section>
+  </main>
+
+<script>
+let topic, busy = false;
+const $ = id => document.getElementById(id);
+
+function setStatus(text, kind) {
+  const el = $('st');
+  el.textContent = text;
+  el.className = 'status-pill' + (kind ? ' ' + kind : '');
+}
+
+function addMessage(role, text, isThinking = false) {
+  const empty = $('empty');
+  if (empty) empty.remove();
+
+  const card = document.createElement('div');
+  card.className = 'msg ' + (role === 'You' ? 'msg-user' : 'msg-tutor');
+
+  const label = document.createElement('span');
+  label.className = 'msg-role';
+  label.textContent = role;
+
+  const body = document.createElement('p');
+  body.className = 'msg-body';
+
+  if (isThinking) {
+    const wrap = document.createElement('span');
+    wrap.className = 'thinking';
+    for (let i = 0; i < 3; i++) {
+      const d = document.createElement('span');
+      d.className = 'dot';
+      wrap.appendChild(d);
+    }
+    const txt = document.createElement('span');
+    txt.textContent = text;
+    wrap.appendChild(txt);
+    body.appendChild(wrap);
+  } else {
+    body.textContent = text; // never innerHTML: model output is untrusted
+  }
+
+  card.append(label, body);
+  $('log').appendChild(card);
+  $('log').scrollTop = $('log').scrollHeight;
+  return { card, body };
+}
+
+async function api(url, options) {
+  const r = await fetch(url, options);
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(typeof j.detail === 'string' ? j.detail : 'Invalid request (' + r.status + ')');
+  return j;
+}
+
+$('f').addEventListener('change', () => {
+  const file = $('f').files[0];
+  $('fname').textContent = file ? file.name : 'Choose a chapter PDF';
+});
+
+const drop = $('drop');
+['dragenter', 'dragover'].forEach(ev => drop.addEventListener(ev, e => {
+  e.preventDefault();
+  drop.classList.add('dragover');
+}));
+['dragleave', 'drop'].forEach(ev => drop.addEventListener(ev, e => {
+  e.preventDefault();
+  drop.classList.remove('dragover');
+}));
+drop.addEventListener('drop', e => {
+  if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) {
+    $('f').files = e.dataTransfer.files;
+    $('fname').textContent = e.dataTransfer.files[0].name;
+  }
+});
+
+$('up').onclick = async () => {
+  const file = $('f').files[0];
+  if (!file) return setStatus('Choose a PDF first', 'error');
+  const body = new FormData();
+  body.append('file', file);
+  $('up').disabled = true;
+  setStatus('Indexing chapter...');
+  try {
+    const j = await api('/upload', { method: 'POST', body });
+    topic = j.topicId;
+    setStatus(`Ready · ${j.pages} pages · ${j.chunks} chunks`, 'ready');
+    $('q').disabled = $('go').disabled = false;
+    $('q').placeholder = 'Ask a question about this chapter...';
+    if ($('chips')) {
+      $('emptyTitle').textContent = 'Chapter indexed — ask away!';
+      $('emptySub').textContent = 'Type your own question below or try one of these:';
+      $('chips').classList.add('visible');
+    }
+    $('q').focus();
+  } catch (e) {
+    setStatus(e.message, 'error');
+  }
+  $('up').disabled = false;
+};
+
+document.querySelectorAll('.chip-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    if (!topic || busy) return;
+    $('q').value = btn.dataset.q;
+    send();
+  });
+});
+
+async function send() {
+  const question = $('q').value.trim();
+  if (!question || !topic || busy) return;
+  busy = true;
+  $('q').value = '';
+  $('go').disabled = true;
+  addMessage('You', question);
+  const out = addMessage('Tutor', 'Thinking...', true);
+  try {
+    const j = await api('/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ topicId: topic, question })
+    });
+    out.body.textContent = j.answer;
+
+    if (j.image) {
+      const frame = document.createElement('div');
+      frame.className = 'diagram-frame';
+      const img = new Image();
+      img.src = j.image.url;
+      img.alt = j.image.title;
+      const cap = document.createElement('div');
+      cap.className = 'diagram-title';
+      cap.textContent = j.image.title;
+      frame.append(img, cap);
+      out.card.appendChild(frame);
+    }
+
+    if (Array.isArray(j.sources) && j.sources.length) {
+      const row = document.createElement('div');
+      row.className = 'sources-row';
+      const seen = new Set();
+      for (const s of j.sources) {
+        const p = Array.isArray(s.pages) ? s.pages.join(',') : s.pages;
+        if (seen.has(p)) continue;
+        seen.add(p);
+        const pill = document.createElement('span');
+        pill.className = 'source-pill';
+        pill.textContent = `p. ${p}`;
+        row.appendChild(pill);
+      }
+      out.card.appendChild(row);
+    }
+  } catch (e) {
+    out.card.classList.add('msg-error');
+    out.body.textContent = e.message;
+  }
+  $('log').scrollTop = $('log').scrollHeight;
+  $('go').disabled = false;
+  busy = false;
+  $('q').focus();
+}
+
+$('go').onclick = send;
+$('q').onkeydown = e => { if (e.key === 'Enter') send(); };
+</script>
+</body>
+</html>
